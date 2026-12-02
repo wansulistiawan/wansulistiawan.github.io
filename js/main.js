@@ -5,54 +5,85 @@ import { renderLayout } from './router.js';
 
 window.appState = { lembaga: [], pegawai: [], anak: [], jadwal: [], keuangan: [], kalender: [], tugas: [] };
 let isLayoutRendered = false;
+let listenersInitialized = false;
+
+function handleSnapshotError(namaKoleksi, err) {
+    console.error(`Error listener [${namaKoleksi}]:`, err.code, err.message);
+    if (namaKoleksi === "Lembaga") {
+        cekDanRenderUI();
+    }
+}
 
 function initRealtimeListeners() {
-    onSnapshot(collection(db, "Lembaga"), (snapshot) => {
-        window.appState.lembaga = [];
-        snapshot.forEach((doc) => window.appState.lembaga.push({ id: doc.id, ...doc.data() }));
-        if (window.appState.lembaga.length > 0 && window.appState.lembaga[0].temaWebsite) {
-            document.body.className = window.appState.lembaga[0].temaWebsite;
-        } else {
-            document.body.className = 'tema-1';
-        }
-        cekDanRenderUI();
-    });
+    if (listenersInitialized) return;
+    listenersInitialized = true;
 
-    onSnapshot(collection(db, "Pegawai"), (snapshot) => {
-        window.appState.pegawai = [];
-        snapshot.forEach((doc) => {
-            const data = doc.data();
-            if (data.hakAkses !== 'Super Admin') {
-                window.appState.pegawai.push({ id: doc.id, ...data });
+    onSnapshot(
+        collection(db, "Lembaga"),
+        (snapshot) => {
+            window.appState.lembaga = [];
+            snapshot.forEach((doc) => window.appState.lembaga.push({ id: doc.id, ...doc.data() }));
+            if (window.appState.lembaga.length > 0 && window.appState.lembaga[0].temaWebsite) {
+                document.body.className = window.appState.lembaga[0].temaWebsite;
+            } else {
+                document.body.className = 'tema-1';
             }
-        });
-        if (isLayoutRendered && window.currentPage === 'pegawai') window.navigate('pegawai');
-        if (isLayoutRendered && window.currentPage === 'dashboard') window.navigate('dashboard');
-        if (isLayoutRendered && window.currentPage === 'tugas') window.navigate('tugas');
-    });
+            cekDanRenderUI();
+        },
+        (err) => handleSnapshotError("Lembaga", err)
+    );
 
-    onSnapshot(collection(db, "Anak"), (snapshot) => {
-        window.appState.anak = [];
-        snapshot.forEach((doc) => window.appState.anak.push({ id: doc.id, ...doc.data() }));
-        if (isLayoutRendered && window.currentPage === 'anak') window.navigate('anak');
-        if (isLayoutRendered && window.currentPage === 'dashboard') window.navigate('dashboard');
-    });
+    onSnapshot(
+        collection(db, "Pegawai"),
+        (snapshot) => {
+            window.appState.pegawai = [];
+            snapshot.forEach((doc) => {
+                const data = doc.data();
+                if (data.hakAkses !== 'Super Admin') {
+                    window.appState.pegawai.push({ id: doc.id, ...data });
+                }
+            });
+            if (isLayoutRendered && window.currentPage === 'pegawai') window.navigate('pegawai');
+            if (isLayoutRendered && window.currentPage === 'dashboard') window.navigate('dashboard');
+            if (isLayoutRendered && window.currentPage === 'tugas') window.navigate('tugas');
+        },
+        (err) => handleSnapshotError("Pegawai", err)
+    );
 
-    onSnapshot(collection(db, "Jadwal"), (snapshot) => {
-        window.appState.jadwal = [];
-        snapshot.forEach((doc) => window.appState.jadwal.push({ id: doc.id, ...doc.data() }));
-        if (isLayoutRendered && window.currentPage === 'akademik') window.navigate('akademik');
-    });
+    onSnapshot(
+        collection(db, "Anak"),
+        (snapshot) => {
+            window.appState.anak = [];
+            snapshot.forEach((doc) => window.appState.anak.push({ id: doc.id, ...doc.data() }));
+            if (isLayoutRendered && window.currentPage === 'anak') window.navigate('anak');
+            if (isLayoutRendered && window.currentPage === 'dashboard') window.navigate('dashboard');
+        },
+        (err) => handleSnapshotError("Anak", err)
+    );
+
+    onSnapshot(
+        collection(db, "Jadwal"),
+        (snapshot) => {
+            window.appState.jadwal = [];
+            snapshot.forEach((doc) => window.appState.jadwal.push({ id: doc.id, ...doc.data() }));
+            if (isLayoutRendered && window.currentPage === 'akademik') window.navigate('akademik');
+        },
+        (err) => handleSnapshotError("Jadwal", err)
+    );
 
     // PENDETEKSI DATA TUGAS REALTIME
-    onSnapshot(collection(db, "Tugas"), (snapshot) => {
-        window.appState.tugas = [];
-        snapshot.forEach((doc) => window.appState.tugas.push({ id: doc.id, ...doc.data() }));
-        if (isLayoutRendered && window.currentPage === 'tugas') window.navigate('tugas');
-        if (isLayoutRendered && window.currentPage === 'dashboard') {
-            if(typeof window.loadTugasDasbor === 'function') window.loadTugasDasbor();
-        }
-    });
+    onSnapshot(
+        collection(db, "Tugas"),
+        (snapshot) => {
+            window.appState.tugas = [];
+            snapshot.forEach((doc) => window.appState.tugas.push({ id: doc.id, ...doc.data() }));
+            if (isLayoutRendered && window.currentPage === 'tugas') window.navigate('tugas');
+            if (isLayoutRendered && window.currentPage === 'dashboard') {
+                if (typeof window.loadTugasDasbor === 'function') window.loadTugasDasbor();
+            }
+        },
+        (err) => handleSnapshotError("Tugas", err)
+    );
 }
 
 function cekDanRenderUI() {
